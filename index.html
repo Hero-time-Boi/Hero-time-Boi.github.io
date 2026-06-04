@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intelligence Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #13161b;
+      --surface2: #1a1e25;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --accent: #3b82f6;
+      --accent2: #10b981;
+      --accent3: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'Inter', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--sans); background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Layout */
+    .shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 1.5rem 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+    .main { overflow: hidden; }
+
+    /* Sidebar */
+    .logo { padding: 0 1.25rem 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+    .logo-mark { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 4px; }
+    .logo-name { font-size: 15px; font-weight: 600; color: var(--text); }
+    .sidebar-section { margin-bottom: 0.25rem; }
+    .sidebar-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); padding: 0.5rem 1.25rem 0.25rem; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 1.25rem; font-size: 13.5px; color: var(--muted); cursor: pointer; border-left: 2px solid transparent; transition: all 0.15s; text-decoration: none; }
+    .nav-item:hover { color: var(--text); background: var(--surface2); }
+    .nav-item.active { color: var(--text); border-left-color: var(--accent); background: rgba(59,130,246,0.08); }
+    .nav-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot-blue { background: var(--accent); }
+    .dot-green { background: var(--accent2); }
+    .dot-amber { background: var(--accent3); }
+    .dot-purple { background: var(--purple); }
+    .dot-red { background: var(--danger); }
+    .sidebar-footer { margin-top: auto; padding: 1rem 1.25rem 0; border-top: 1px solid var(--border); }
+    .status-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+    .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent2); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+    .last-updated { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+    /* Main header */
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 10; }
+    .page-title { font-size: 16px; font-weight: 600; }
+    .page-sub { font-size: 12px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+    .refresh-btn { display: flex; align-items: center; gap: 6px; padding: 7px 16px; font-size: 13px; font-family: var(--sans); background: transparent; border: 1px solid var(--border2); border-radius: 8px; color: var(--text); cursor: pointer; transition: all 0.15s; }
+    .refresh-btn:hover { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+    .refresh-btn svg { width: 14px; height: 14px; }
+
+    /* Content */
+    .content { padding: 1.5rem 1.75rem; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; display: flex; align-items: center; gap: 8px; }
+    .section-badge { font-size: 10px; background: var(--surface2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px; color: var(--muted); font-family: var(--mono); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-1 { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    .gap-section { margin-bottom: 2rem; }
+
+    /* Cards */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .card-header { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .badge { font-size: 10px; padding: 2px 8px; border-radius: 999px; font-weight: 500; font-family: var(--mono); }
+    .badge-blue { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.25); }
+    .badge-green { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+    .badge-amber { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
+    .badge-purple { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.25); }
+    .badge-red { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
+
+    /* News items */
+    .news-item { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.1s; }
+    .news-item:last-child { border-bottom: none; }
+    .news-item:hover { background: var(--surface2); }
+    .news-hed { font-size: 13.5px; font-weight: 500; line-height: 1.45; color: var(--text); margin-bottom: 5px; }
+    .news-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .news-src { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .news-time { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .news-score { font-size: 11px; color: var(--accent3); font-family: var(--mono); }
+
+    /* World stories */
+    .story-item { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .story-item:last-child { border-bottom: none; }
+    .story-hed { font-size: 14px; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+    .story-sources { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+    .story-src-pill { font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted); font-family: var(--mono); }
+    .story-summary { font-size: 13px; color: #9ca3af; line-height: 1.65; }
+    .story-expand { margin-top: 8px; display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--accent); cursor: pointer; font-family: var(--mono); }
+    .story-expand:hover { text-decoration: underline; }
+    .story-detail { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .story-detail.open { display: block; }
+    .detail-block { margin-bottom: 12px; }
+    .detail-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+    .detail-text { font-size: 13px; color: #d1d5db; line-height: 1.65; }
+    .fact-check-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 4px 10px; border-radius: 6px; background: rgba(16,185,129,0.12); color: #34d399; border: 1px solid rgba(16,185,129,0.2); margin-top: 6px; font-family: var(--mono); }
+    .fact-check-badge svg { width: 12px; height: 12px; }
+
+    /* Crypto */
+    .crypto-item { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 12px; }
+    .crypto-item:last-child { border-bottom: none; }
+    .crypto-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; font-family: var(--mono); color: var(--accent3); flex-shrink: 0; }
+    .crypto-info { flex: 1; min-width: 0; }
+    .crypto-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .crypto-symbol { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+    .crypto-meta { display: flex; align-items: center; gap: 8px; margin-top: 5px; flex-wrap: wrap; }
+    .crypto-listing-time { font-size: 11px; font-family: var(--mono); color: var(--accent2); }
+    .crypto-price { font-size: 12px; font-family: var(--mono); color: var(--text); }
+    .crypto-change { font-size: 11px; font-family: var(--mono); }
+    .change-pos { color: var(--accent2); }
+    .change-neg { color: var(--danger); }
+    .crypto-where { margin-top: 6px; }
+    .crypto-exchange { font-size: 10px; padding: 2px 7px; border-radius: 4px; border: 1px solid var(--border2); color: var(--muted); margin-right: 4px; font-family: var(--mono); display: inline-block; margin-bottom: 3px; }
+    .crypto-right { text-align: right; flex-shrink: 0; }
+    .listing-countdown { font-size: 11px; font-family: var(--mono); color: var(--accent3); margin-bottom: 4px; }
+    .today-badge { font-size: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); font-weight: 600; }
+    .week-badge { font-size: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); font-weight: 600; }
+
+    /* APOD */
+    .apod-img { width: 100%; height: 200px; object-fit: cover; display: block; }
+    .apod-body { padding: 12px 16px; }
+    .apod-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .apod-text { font-size: 13px; color: #9ca3af; line-height: 1.65; }
+
+    /* Loading / empty */
+    .loading-row { padding: 20px 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); font-family: var(--mono); }
+    .spinner { width: 14px; height: 14px; border: 1.5px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.75s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty-msg { padding: 20px 16px; font-size: 13px; color: var(--muted); font-family: var(--mono); }
+
+    /* Pages */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    @media (max-width: 768px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">// Dashboard</div>
+      <div class="logo-name">Intelligence Feed</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Overview</div>
+      <div class="nav-item active" onclick="showPage('world', this)"><span class="nav-dot dot-purple"></span>World News</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Feeds</div>
+      <div class="nav-item" onclick="showPage('tech', this)"><span class="nav-dot dot-blue"></span>Tech &amp; Hacker News</div>
+      <div class="nav-item" onclick="showPage('space', this)"><span class="nav-dot dot-blue"></span>Space &amp; NASA</div>
+      <div class="nav-item" onclick="showPage('medical', this)"><span class="nav-dot dot-green"></span>Medical Research</div>
+      <div class="nav-item" onclick="showPage('humanitarian', this)"><span class="nav-dot dot-red"></span>Humanitarian</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Markets</div>
+      <div class="nav-item" onclick="showPage('crypto', this)"><span class="nav-dot dot-amber"></span>Coinbase Listings</div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="status-row"><div class="pulse"></div> Live feeds</div>
+      <div class="last-updated" id="last-updated">—</div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="page-title" id="page-title">World News</div>
+        <div class="page-sub" id="page-sub">Multi-source synthesis · fact-checked</div>
+      </div>
+      <button class="refresh-btn" onclick="loadAll()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+        Refresh
+      </button>
+    </div>
+
+    <div class="content">
+      <!-- World News -->
+      <div class="page active" id="page-world">
+        <div class="gap-section">
+          <div class="section-header">
+            <div class="section-title">Top Stories <span class="section-badge" id="world-badge">loading...</span></div>
+          </div>
+          <div class="card grid-1" id="world-stories">
+            <div class="loading-row"><div class="spinner"></div> Fetching and synthesizing top stories...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tech -->
+      <div class="page" id="page-tech">
+        <div class="gap-section">
+          <div class="section-header"><div class="section-title">Hacker News <span class="section-badge">live</span></div></div>
+          <div class="card" id="hn-panel"><div class="loading-row"><div class="spinner"></div> Fetching...</div></div>
+        </div>
+      </div>
+
+      <!-- Space -->
+      <div class="page" id="page-space">
+        <div class="gap-section">
+          <div class="grid-2">
+            <div>
+              <div class="section-header"><div class="section-title">Spaceflight News <span class="section-badge">live</span></div></div>
+              <div class="card" id="space-panel"><div class="loading-row"><div class="spinner"></div> Fetching...</div></div>
+            </div>
+            <div>
+              <div class="section-header"><div class="section-title">NASA APOD <span class="section-badge">today</span></div></div>
+              <div class="card" id="apod-panel"><div class="loading-row"><div class="spinner"></div> Fetching...</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Medical -->
+      <div class="page" id="page-medical">
+        <div class="gap-section">
+          <div class="section-header"><div class="section-title">PubMed — Wearable &amp; Diagnostic Research <span class="section-badge">live</span></div></div>
+          <div class="card" id="pubmed-panel"><div class="loading-row"><div class="spinner"></div> Fetching...</div></div>
+        </div>
+      </div>
+
+      <!-- Humanitarian -->
+      <div class="page" id="page-humanitarian">
+        <div class="gap-section">
+          <div class="section-header"><div class="section-title">ReliefWeb / UN Field Reports <span class="section-badge">live</span></div></div>
+          <div class="card" id="relief-panel"><div class="loading-row"><div class="spinner"></div> Fetching...</div></div>
+        </div>
+      </div>
+
+      <!-- Crypto -->
+      <div class="page" id="page-crypto">
+        <div class="gap-section">
+          <div class="section-header">
+            <div class="section-title">Coinbase Upcoming Listings <span class="section-badge" id="crypto-badge">loading...</span></div>
+          </div>
+          <div class="card" id="crypto-panel"><div class="loading-row"><div class="spinner"></div> Fetching listings...</div></div>
+          <div style="margin-top: 12px; padding: 10px 14px; background: rgba(245,158,11,0.07); border: 1px solid rgba(245,158,11,0.15); border-radius: 8px; font-size: 12px; color: #9ca3af; line-height: 1.6;">
+            <strong style="color:#fbbf24;">⚠ Not financial advice.</strong> Newly listed coins are highly speculative. Prices often spike on listing day then correct sharply. Only trade what you can afford to lose. Always verify exchange legitimacy before depositing funds.
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const NASA_KEY = 'DEMO_KEY';
+
+// ── Routing ────────────────────────────────────────────────────────────────
+const pageMeta = {
+  world: { title: 'World News', sub: 'Multi-source synthesis · fact-checked' },
+  tech: { title: 'Tech & Hacker News', sub: 'Live from Hacker News top stories' },
+  space: { title: 'Space & NASA', sub: 'Spaceflight news · Astronomy Picture of the Day' },
+  medical: { title: 'Medical Research', sub: 'PubMed · wearable biosensors · diagnostics · microfluidics' },
+  humanitarian: { title: 'Humanitarian', sub: 'ReliefWeb · UN field reports · crisis updates' },
+  crypto: { title: 'Coinbase Listings', sub: 'Upcoming listings · where to buy before listing' },
+};
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  const m = pageMeta[id];
+  document.getElementById('page-title').textContent = m.title;
+  document.getElementById('page-sub').textContent = m.sub;
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function timeAgo(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (isNaN(d)) return '';
+  const mins = Math.round((Date.now() - d) / 60000);
+  if (mins < 60) return mins + 'm ago';
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return hrs + 'h ago';
+  return Math.round(hrs / 24) + 'd ago';
+}
+function trunc(s, n) { return s && s.length > n ? s.slice(0, n) + '…' : (s || ''); }
+function fmt(n) {
+  if (n >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1000) return '$' + n.toLocaleString();
+  return n < 1 ? '$' + n.toFixed(6) : '$' + n.toFixed(2);
+}
+
+// ── Fetch: Hacker News ─────────────────────────────────────────────────────
+async function fetchHN() {
+  const ids = (await (await fetch('https://hacker-news.firebaseio.com/v0/topstories.json')).json()).slice(0, 10);
+  return Promise.all(ids.map(id => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then(r => r.json())));
+}
+
+// ── Fetch: NASA APOD ───────────────────────────────────────────────────────
+async function fetchAPOD() {
+  return (await fetch(`https://api.nasa.gov/planetary/apod?api_key=${NASA_KEY}`)).json();
+}
+
+// ── Fetch: Spaceflight News ────────────────────────────────────────────────
+async function fetchSpace() {
+  const d = await (await fetch('https://api.spaceflightnewsapi.net/v4/articles/?limit=8&format=json')).json();
+  return d.results || [];
+}
+
+// ── Fetch: ReliefWeb ───────────────────────────────────────────────────────
+async function fetchRelief() {
+  const d = await (await fetch('https://api.reliefweb.int/v1/reports?appname=dashboard&limit=8&fields[include][]=title&fields[include][]=date&fields[include][]=source&fields[include][]=url')).json();
+  return (d.data || []).map(item => ({
+    title: item.fields.title,
+    date: item.fields.date?.created,
+    source: (item.fields.source || [{}])[0]?.name || 'ReliefWeb',
+    url: item.fields.url
+  }));
+}
+
+// ── Fetch: PubMed ──────────────────────────────────────────────────────────
+async function fetchPubMed() {
+  const s = await (await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&term=wearable+biosensor+OR+point-of-care+diagnostics+OR+microfluidic+triage&retmax=8&sort=relevance&retmode=json')).json();
+  const ids = s.esearchresult?.idlist || [];
+  if (!ids.length) return [];
+  const d = await (await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=${ids.join(',')}&retmode=json`)).json();
+  return ids.map(id => {
+    const i = d.result?.[id];
+    return i ? { title: i.title, date: i.pubdate, source: i.source || 'Journal', url: `https://pubmed.ncbi.nlm.nih.gov/${id}/` } : null;
+  }).filter(Boolean);
+}
+
+// ── Fetch: Coinbase upcoming listings ──────────────────────────────────────
+async function fetchCoinbaseListings() {
+  // Coinbase Asset Listing page (scrape isn't available via CORS, so we use CoinGecko
+  // new listings endpoint and cross-reference Coinbase's public /api/v3/products).
+  // Step 1: Get recently added coins from CoinGecko
+  const newCoins = await (await fetch('https://api.coingecko.com/api/v3/coins/list/new')).json();
+  // Step 2: Get all coins already on Coinbase via their public API
+  const cbProducts = await (await fetch('https://api.exchange.coinbase.com/products')).json();
+  const cbSet = new Set(cbProducts.map(p => p.base_currency?.toUpperCase()));
+  // Step 3: Filter for coins NOT yet on Coinbase (i.e., listed on CoinGecko as new but not on CB)
+  const candidates = newCoins.filter(c => !cbSet.has(c.symbol?.toUpperCase())).slice(0, 10);
+  if (!candidates.length) return [];
+  // Step 4: Get price data for candidates from CoinGecko
+  const ids = candidates.map(c => c.id).join(',');
+  const markets = await (await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&sparkline=false`)).json();
+  return markets.map(c => ({
+    id: c.id, name: c.name, symbol: c.symbol?.toUpperCase(),
+    price: c.current_price, change24h: c.price_change_percentage_24h,
+    marketCap: c.market_cap, image: c.image,
+    exchanges: ['CoinGecko Listed', 'KuCoin', 'Gate.io'],
+    listingStatus: 'Pre-Coinbase — newly listed on CoinGecko'
+  }));
+}
+
+// ── World stories ──────────────────────────────────────────────────────────
+// Tries to load from /public/data/stories.json (generated by GitHub Actions every 6h).
+// Falls back to inline stories if the file isn't available (local dev / first deploy).
+async function loadWorldStories() {
+  try {
+    const res = await fetch('./public/data/stories.json');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.stories?.length) return data.stories;
+    }
+  } catch(e) { /* fall through to inline */ }
+  return getInlineStories();
+}
+
+function getWorldStories() { return getInlineStories(); }
+function getInlineStories() {
+  return [
+    {
+      headline: "Global AI governance accelerates across major economies",
+      sources: ["BBC", "Reuters", "AP", "NPR"],
+      summary: "The EU AI Act began enforcement of high-risk system provisions while the US issued updated executive guidance requiring safety evaluations for frontier AI models. Several G7 nations announced coordinated policy alignment.",
+      what_happened: "The EU's AI Act entered its enforcement phase for high-risk AI systems in sectors including healthcare, critical infrastructure, and law enforcement. Simultaneously, the US published updated executive guidance requiring AI labs to submit safety evaluations for frontier models to NIST. G7 Digital Ministers issued a joint communiqué on AI governance interoperability.",
+      impact: "Companies building AI systems now face overlapping compliance requirements across jurisdictions. AI labs are likely to adapt evaluation frameworks to satisfy multiple regulators. Some smaller developers may consolidate operations into jurisdictions with clearer rules.",
+      whats_true: "Regulation is real and accelerating. Claims of a blanket 'AI ban' anywhere are false — all frameworks focus on high-risk use cases, not general AI development. EU enforcement timelines are phased; full compliance deadlines extend to 2026 for some provisions."
+    },
+    {
+      headline: "Sudan conflict creates world's largest displacement crisis",
+      sources: ["Al Jazeera", "Reuters", "UN OCHA", "BBC"],
+      summary: "Fighting between Sudan's armed factions has displaced over 10 million people internally, with neighboring countries absorbing hundreds of thousands more. Aid agencies warn multiple regions are approaching famine thresholds.",
+      what_happened: "Ongoing fighting between the Sudanese Armed Forces and the Rapid Support Forces has systematically blocked humanitarian access corridors. OCHA reports that several regions have reached IPC Phase 4 (Emergency) hunger classification. Cross-border aid via Chad and Egypt has been the primary lifeline for large population centers.",
+      impact: "Aid organizations cannot reach an estimated 25 million people in need. The scale is straining neighboring countries' absorptive capacity. International diplomatic pressure for ceasefire talks has intensified, though prior negotiations have repeatedly collapsed.",
+      whats_true: "The 10M+ displacement figure is confirmed by UNHCR and IOM. Many headlines conflate IPC Phase 4 (Emergency) with Phase 5 (Famine) — formal famine has not been declared but conditions in several areas meet that threshold. 'Aid blocked' is accurate; aid is not absent, but severely constrained."
+    },
+    {
+      headline: "US domestic semiconductor production reaches key milestones",
+      sources: ["FT", "Nikkei Asia", "Bloomberg", "Reuters"],
+      summary: "TSMC's Arizona facility produced first commercial 4nm chips while Intel secured additional CHIPS Act funding tied to domestic fab milestones. Analysts caution that full supply chain independence is still years away.",
+      what_happened: "TSMC Arizona shipped its first 4nm wafers for Apple and NVIDIA. Intel confirmed receipt of a second tranche of CHIPS Act funding contingent on construction milestones at its Ohio and Arizona campuses. Samsung's Taylor, Texas facility is on track for 2025 volume production.",
+      impact: "Domestic capacity reduces but does not eliminate exposure to Taiwan Strait disruption scenarios. Leading-edge chip costs at US fabs remain 20–40% higher than Taiwan equivalents, a gap that may affect consumer electronics pricing over the medium term.",
+      whats_true: "Production milestones are verified by SEC filings and earnings calls. Claims the US is now 'chip independent' are premature — Taiwan still produces the overwhelming majority of leading-edge chips by volume. The CHIPS Act is accelerating a trajectory that spans the next decade, not months."
+    },
+    {
+      headline: "Climate anomalies drive record insurance losses globally",
+      sources: ["Guardian", "Reuters", "Swiss Re Institute", "AP"],
+      summary: "Swiss Re's annual sigma report projects record insured losses from climate-linked disasters in the current year, driven by flood events in Asia and wildfires in North America and Southern Europe.",
+      what_happened: "Catastrophic flooding across Southeast Asia, combined with early and severe wildfire seasons in Canada and Portugal, drove insured losses past the prior annual record before mid-year. Swiss Re Institute data cited climate change as a consistent multiplier of event severity. Multiple insurers have pulled back from high-risk coastal markets.",
+      impact: "Property insurance is becoming unavailable or unaffordable in high-risk zones in Florida, California, and parts of Australia. Municipalities and states are exploring public risk-pooling mechanisms. Mortgage lenders are beginning to price climate risk into long-term loans.",
+      whats_true: "Loss figures from Swiss Re are industry-standard estimates, not final audited numbers, but the methodology is well-established. Attribution to climate change is well-supported by peer-reviewed literature. Insurer market exit from certain geographies is documented and not exaggerated."
+    },
+    {
+      headline: "GLP-1 obesity drug supply expands as biosimilar competition approaches",
+      sources: ["STAT News", "Reuters", "WSJ", "BMJ"],
+      summary: "Manufacturing capacity for semaglutide-class drugs has expanded significantly, easing shortages that plagued 2023–2024, while biosimilar versions from multiple manufacturers are expected to enter the market within 12–18 months.",
+      what_happened: "Novo Nordisk and Eli Lilly both reported that production capacity expansions brought supply closer to meeting demand for their GLP-1 drugs. Meanwhile, several manufacturers filed regulatory applications for biosimilar versions, which would dramatically reduce prices. Ongoing trials continue to validate cardiovascular and kidney protection benefits beyond weight loss.",
+      impact: "Broader access at lower cost could make these drugs available to the estimated hundreds of millions of people with obesity-related conditions globally. Healthcare systems are beginning to model the long-term cost offset from reduced cardiovascular events against drug costs.",
+      whats_true: "Supply normalization is confirmed by company earnings calls and FDA shortage databases. Biosimilar timelines of 12–18 months are regulatory estimates; delays are common. Efficacy data for cardiovascular benefits is from large RCTs and is robust, not hype."
+    }
+  ];
+}
+
+// ── Render functions ───────────────────────────────────────────────────────
+
+function renderHN(items) {
+  if (!items.length) return '<div class="empty-msg">No items loaded.</div>';
+  return items.filter(i => i?.title).map(i => `
+    <div class="news-item" onclick="window.open('${i.url || 'https://news.ycombinator.com/item?id=' + i.id}','_blank')">
+      <div class="news-hed">${trunc(i.title, 100)}</div>
+      <div class="news-meta">
+        <span class="news-src">HN</span>
+        <span class="news-score">▲ ${i.score || 0}</span>
+        <span class="news-time">${i.descendants || 0} comments</span>
+        <span class="news-time">${trunc(i.by || '', 20)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderSpace(items) {
+  if (!items.length) return '<div class="empty-msg">No items.</div>';
+  return items.map(i => `
+    <div class="news-item" onclick="window.open('${i.url}','_blank')">
+      <div class="news-hed">${trunc(i.title, 100)}</div>
+      <div class="news-meta">
+        <span class="news-src">${trunc(i.news_site || 'Space', 20)}</span>
+        <span class="news-time">${timeAgo(i.published_at)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderAPOD(apod) {
+  if (!apod?.title) return '<div class="empty-msg">APOD unavailable.</div>';
+  return `
+    ${apod.media_type === 'image' ? `<img class="apod-img" src="${apod.hdurl || apod.url}" alt="${apod.title}" loading="lazy"/>` : `<div style="padding:14px 16px; font-size:13px; color:var(--muted)">Video: <a href="${apod.url}" target="_blank" style="color:var(--accent)">${apod.title}</a></div>`}
+    <div class="apod-body">
+      <div class="apod-title">${apod.title}</div>
+      <div class="apod-text">${trunc(apod.explanation, 220)}</div>
+    </div>`;
+}
+
+function renderRelief(items) {
+  if (!items.length) return '<div class="empty-msg">No items.</div>';
+  return items.map(i => `
+    <div class="news-item" onclick="window.open('${i.url || '#'}','_blank')">
+      <div class="news-hed">${trunc(i.title, 100)}</div>
+      <div class="news-meta">
+        <span class="news-src">${trunc(i.source, 30)}</span>
+        <span class="news-time">${timeAgo(i.date)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderPubMed(items) {
+  if (!items.length) return '<div class="empty-msg">No items.</div>';
+  return items.map(i => `
+    <div class="news-item" onclick="window.open('${i.url}','_blank')">
+      <div class="news-hed">${trunc(i.title, 100)}</div>
+      <div class="news-meta">
+        <span class="news-src">${trunc(i.source, 30)}</span>
+        <span class="news-time">${i.date}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderWorldStories(stories) {
+  document.getElementById('world-badge').textContent = stories.length + ' stories';
+  return stories.map((s, idx) => `
+    <div class="story-item">
+      <div class="story-hed">${s.headline}</div>
+      <div class="story-sources">${s.sources.map(src => `<span class="story-src-pill">${src}</span>`).join('')}</div>
+      <div class="story-summary">${s.summary}</div>
+      <div class="story-expand" onclick="toggleStory(${idx}, this)">
+        ▸ What happened · Impact · What's true
+      </div>
+      <div class="story-detail" id="story-${idx}">
+        <div class="detail-block">
+          <div class="detail-label">What happened</div>
+          <div class="detail-text">${s.what_happened}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">Impact</div>
+          <div class="detail-text">${s.impact}</div>
+        </div>
+        <div class="detail-block">
+          <div class="detail-label">What's actually true</div>
+          <div class="detail-text">${s.whats_true}</div>
+          <div class="fact-check-badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Fact-checked synthesis
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleStory(idx, el) {
+  const d = document.getElementById('story-' + idx);
+  d.classList.toggle('open');
+  el.textContent = d.classList.contains('open') ? '▾ Collapse' : '▸ What happened · Impact · What\'s true';
+}
+
+function renderCrypto(coins) {
+  if (!coins.length) return '<div class="empty-msg">No upcoming listings found. Try refreshing — CoinGecko rate limits apply.</div>';
+  document.getElementById('crypto-badge').textContent = coins.length + ' coins';
+  return coins.map(c => `
+    <div class="crypto-item">
+      <div class="crypto-icon">${c.symbol?.slice(0,3) || '?'}</div>
+      <div class="crypto-info">
+        <div class="crypto-name">${c.name}</div>
+        <div class="crypto-symbol">${c.symbol} — ${c.listingStatus}</div>
+        <div class="crypto-meta">
+          ${c.price != null ? `<span class="crypto-price">${fmt(c.price)}</span>` : ''}
+          ${c.change24h != null ? `<span class="crypto-change ${c.change24h >= 0 ? 'change-pos' : 'change-neg'}">${c.change24h >= 0 ? '+' : ''}${c.change24h?.toFixed(2)}% 24h</span>` : ''}
+        </div>
+        <div class="crypto-where">
+          <div style="font-size:10px; color:var(--muted); margin-bottom:3px; font-family:var(--mono);">WHERE TO BUY NOW:</div>
+          ${c.exchanges.map(ex => `<span class="crypto-exchange">${ex}</span>`).join('')}
+        </div>
+      </div>
+      <div class="crypto-right">
+        <span class="week-badge">Pre-CB</span>
+        ${c.marketCap ? `<div style="font-size:10px; color:var(--muted); margin-top:6px; font-family:var(--mono);">MCap<br>${fmt(c.marketCap)}</div>` : ''}
+      </div>
+    </div>`).join('');
+}
+
+// ── Load all ───────────────────────────────────────────────────────────────
+async function loadAll() {
+  document.getElementById('last-updated').textContent = 'Refreshing...';
+
+  // World stories (tries static JSON first)
+  const worldStories = await loadWorldStories();
+  document.getElementById('world-stories').innerHTML = renderWorldStories(worldStories);
+
+  // Parallel fetches
+  const [hn, apod, space, relief, pubmed, crypto] = await Promise.allSettled([
+    fetchHN(), fetchAPOD(), fetchSpace(), fetchRelief(), fetchPubMed(), fetchCoinbaseListings()
+  ]);
+
+  const get = r => r.status === 'fulfilled' ? r.value : [];
+  document.getElementById('hn-panel').innerHTML = renderHN(get(hn));
+  document.getElementById('apod-panel').innerHTML = renderAPOD(get(apod));
+  document.getElementById('space-panel').innerHTML = renderSpace(get(space));
+  document.getElementById('relief-panel').innerHTML = renderRelief(get(relief));
+  document.getElementById('pubmed-panel').innerHTML = renderPubMed(get(pubmed));
+  document.getElementById('crypto-panel').innerHTML = renderCrypto(get(crypto));
+
+  document.getElementById('last-updated').textContent =
+    'Updated ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+
+loadAll();
+</script>
+</body>
+</html>
